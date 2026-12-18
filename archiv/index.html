@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Team</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0a1220;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#f3efe6}
+#lock{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;background:#0f1b2d}
+#lock h1{font-size:44px;margin:0;font-weight:800}
+#lock input{font-size:32px;padding:16px 24px;border-radius:14px;border:2px solid #2d4163;background:#1b2c47;color:#f3efe6;width:min(420px,80vw);text-align:center}
+#lock button{font-size:28px;font-weight:600;padding:14px 40px;border-radius:14px;border:0;background:#ffb703;color:#0f1b2d;cursor:pointer}
+#err{color:#ff8a80;font-size:24px;min-height:30px}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;display:none;overflow:hidden}
+.s{position:absolute;inset:0;padding:128px 128px 160px;display:none;flex-direction:column;background:#0f1b2d;color:#f3efe6}
+.s.on{display:flex}
+.s.light{background:#f3efe6;color:#0f1b2d}
+.s.accent{background:#ffb703;color:#0f1b2d}
+.s.center{justify-content:center}
+h1{font-size:168px;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:96px;font-weight:800;line-height:1.1;margin:0 0 56px}
+h3{font-size:48px;font-weight:600;line-height:1.2;margin:0}
+p{font-size:48px;line-height:1.3;margin:0}
+.kicker{font-size:40px;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:#ffb703;margin-bottom:40px}
+.light .kicker{color:#b36b00}
+.sub{font-size:56px;opacity:.8;margin-top:48px}
+.list{font-size:64px;line-height:1.35;margin:0;padding-left:80px}
+.list li{margin-bottom:28px}
+.cards{display:flex;gap:48px}
+.card{flex:1;background:#1b2c47;border-radius:24px;padding:48px}
+.card .tag{font-size:40px;font-weight:600;color:#ffb703;margin-bottom:16px}
+.big{font-size:96px;font-weight:800;line-height:1.15}
+.tbl{width:100%;border-collapse:collapse;font-size:48px}
+.tbl th{text-align:left;font-weight:600;color:#ffb703;padding:24px 32px;border-bottom:4px solid #ffb703}
+.tbl td{padding:28px 32px;border-bottom:2px solid #2d4163}
+.kpis{display:flex;gap:48px}
+.kpi{flex:1;background:#1b2c47;border-radius:24px;padding:56px 48px}
+.kpi .num{font-size:140px;font-weight:800;line-height:1;color:#ffb703}
+.kpi .lbl{font-size:44px;margin-top:24px}
+.kpi .delta{font-size:40px;font-weight:600;margin-top:16px;color:#7fd6a4}
+.kpi .delta.down{color:#ff8a80}.kpi .delta.flat{color:#c9d3e6}
+.chart{display:flex;align-items:flex-end;gap:32px;height:500px;border-bottom:4px solid #2d4163}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.col .val{font-size:40px;font-weight:600;margin-bottom:12px}
+.col .bar{width:100%;background:#5b7db1;border-radius:12px 12px 0 0}
+.col .bar.hi{background:#ffb703}
+.axis{display:flex;gap:32px;margin-top:16px}
+.axis p{flex:1;text-align:center;font-size:36px;opacity:.8}
+.note{font-size:32px;opacity:.6;margin-top:28px}
+.legend{display:flex;flex-direction:column;gap:28px;justify-content:center}
+.legend div{display:flex;align-items:center;gap:24px;font-size:52px}
+.legend i{width:40px;height:40px;border-radius:10px;display:inline-block}
+.row{display:flex;gap:96px;align-items:center}
+#bar{position:absolute;left:0;bottom:0;height:8px;background:#ffb703;width:0;transition:width .3s}
+#pg{position:absolute;right:128px;bottom:64px;font-size:28px;opacity:.55}
+</style>
+</head>
+<body>
+<div id="lock">
+  <h1 id="lt">Team</h1>
+  <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password" autofocus>
+  <button id="go">Öffnen</button>
+  <div id="err"></div>
+</div>
+<div id="stage"><div id="bar"></div><div id="pg"></div></div>
+<script>
+const PAYLOAD={"archive":true};
+const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const NS='http://www.w3.org/2000/svg';
+const SV=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+const COL=['#ffb703','#5b7db1','#7fd6a4','#e07a5f','#b8a1e3','#8ecae6'];
+const fmt=n=>typeof n==='number'?n.toLocaleString('de-DE'):String(n);
+const R={
+ title(s,d){s.classList.add('center');s.append(E('p','kicker',d.kicker||''),E('h1',0,d.title),E('p','sub',d.sub||''))},
+ list(s,d){s.append(E('h2',0,d.title));const l=E(d.numbered?'ol':'ul','list');(d.items||[]).forEach(i=>l.append(E('li',0,i)));s.append(l)},
+ cards(s,d){s.append(E('h2',0,d.title));const w=E('div','cards');(d.cards||[]).forEach(c=>{const k=E('div','card');k.append(E('p','tag',c.tag||''),E('h3',0,c.text));w.append(k)});s.append(w)},
+ statement(s,d){s.classList.add('center');s.append(E('p','kicker',d.kicker||''),E('p','big',d.text),E('p','sub',d.sub||''))},
+ kpis(s,d){s.append(E('h2',0,d.title));const w=E('div','kpis');(d.items||[]).forEach(i=>{const k=E('div','kpi');const dir=i.dir||'up';k.append(E('p','num',fmt(i.num)),E('p','lbl',i.label));if(i.delta)k.append(E('p','delta '+dir,(dir==='up'?'▲ ':dir==='down'?'▼ ':'■ ')+i.delta));w.append(k)});s.append(w)},
+ bar(s,d){s.append(E('h2',0,d.title));const v=d.values,mx=Math.max(...v),hi=d.highlight==null?v.length-1:d.highlight;const c=E('div','chart');v.forEach((x,i)=>{const col=E('div','col');const b=E('div','bar'+(i===hi?' hi':''));b.style.height=Math.max(4,Math.round(x/mx*390))+'px';col.append(E('p','val',fmt(x)),b);c.append(col)});const a=E('div','axis');d.labels.forEach(l=>a.append(E('p',0,l)));s.append(c,a);if(d.note)s.append(E('p','note',d.note))},
+ line(s,d){s.append(E('h2',0,d.title));const v=d.values,W=1664,H=480,mx=Math.max(...v)*1.12,n=v.length;const X=i=>60+i*(W-120)/Math.max(1,n-1),Y=x=>H-40-x/mx*(H-100);const g=SV('svg',{width:W,height:H+60,viewBox:`0 0 ${W} ${H+60}`});g.append(SV('line',{x1:0,x2:W,y1:H-40,y2:H-40,stroke:'#2d4163','stroke-width':4}));g.append(SV('polyline',{points:v.map((x,i)=>X(i)+','+Y(x)).join(' '),fill:'none',stroke:'#ffb703','stroke-width':8,'stroke-linejoin':'round','stroke-linecap':'round'}));v.forEach((x,i)=>{g.append(SV('circle',{cx:X(i),cy:Y(x),r:i===n-1?16:11,fill:i===n-1?'#ffb703':'#0f1b2d',stroke:'#ffb703','stroke-width':6}));g.append(SV('text',{x:X(i),y:Y(x)-28,'text-anchor':'middle',fill:'#f3efe6','font-size':38,'font-weight':600,'font-family':'Inter,sans-serif'},fmt(x)));g.append(SV('text',{x:X(i),y:H+20,'text-anchor':'middle',fill:'#c9d3e6','font-size':34,'font-family':'Inter,sans-serif'},d.labels[i]))});s.append(g);if(d.note)s.append(E('p','note',d.note))},
+ donut(s,d){s.append(E('h2',0,d.title));const it=d.items,tot=it.reduce((a,b)=>a+b.value,0),r=190,C=2*Math.PI*r;const row=E('div','row');const g=SV('svg',{width:520,height:520,viewBox:'0 0 520 520'});let off=0;it.forEach((x,i)=>{const len=x.value/tot*C;g.append(SV('circle',{cx:260,cy:260,r,fill:'none',stroke:COL[i%COL.length],'stroke-width':90,'stroke-dasharray':len+' '+(C-len),'stroke-dashoffset':-off,transform:'rotate(-90 260 260)'}));off+=len});g.append(SV('text',{x:260,y:250,'text-anchor':'middle',fill:'#f3efe6','font-size':84,'font-weight':800,'font-family':'Inter,sans-serif'},fmt(tot)),SV('text',{x:260,y:300,'text-anchor':'middle',fill:'#c9d3e6','font-size':32,'font-family':'Inter,sans-serif'},d.total||'gesamt'));const l=E('div','legend');it.forEach((x,i)=>{const e=E('div');const k=E('i');k.style.background=COL[i%COL.length];e.append(k,E('span',0,x.label+': '+fmt(x.value)+' ('+Math.round(x.value/tot*100)+' %)'));l.append(e)});row.append(g,l);s.append(row);if(d.note)s.append(E('p','note',d.note))},
+ table(s,d){s.append(E('h2',0,d.title));const t=E('table','tbl');const h=E('tr');d.columns.forEach(c=>h.append(E('th',0,c)));t.append(h);d.rows.forEach(r=>{const tr=E('tr');r.forEach(c=>tr.append(E('td',0,c)));t.append(tr)});s.append(t)},
+ end(s,d){s.classList.add('accent','center');s.append(E('h1',0,d.title||'Fragen?'),E('p','sub',d.sub||''))}
+};
+let slides=[],cur=0;
+function build(deck){const st=document.getElementById('stage');slides=deck.slides.map(d=>{const s=E('section','s'+(d.theme==='light'?' light':''));(R[d.type]||R.list)(s,d);st.insertBefore(s,document.getElementById('bar'));return s});
+ document.title=deck.title||'Team';document.getElementById('lock').style.display='none';st.style.display='block';fit();show(Math.min(slides.length-1,Math.max(0,(parseInt(location.hash.slice(1))||1)-1)))}
+function show(i){cur=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,k)=>s.classList.toggle('on',k===cur));document.getElementById('pg').textContent=(cur+1)+' / '+slides.length;document.getElementById('bar').style.width=((cur+1)/slides.length*100)+'%';history.replaceState(null,'','#'+(cur+1))}
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('stage').style.transform=`translate(-50%,-50%) scale(${k})`}
+addEventListener('resize',fit);
+addEventListener('keydown',e=>{if(!slides.length)return;if(['ArrowRight','ArrowDown',' ','Enter','PageDown'].includes(e.key)){e.preventDefault();show(cur+1)}else if(['ArrowLeft','ArrowUp','Backspace','PageUp'].includes(e.key)){e.preventDefault();show(cur-1)}else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+document.addEventListener('click',e=>{if(!slides.length)return;show(e.clientX<innerWidth/3?cur-1:cur+1)});
+let tx=0;addEventListener('touchstart',e=>{tx=e.touches[0].clientX});addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60){e.preventDefault();show(d<0?cur+1:cur-1)}});
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function dec(pw){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(PAYLOAD.s),iterations:PAYLOAD.i,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(PAYLOAD.v)},key,b64(PAYLOAD.c));return JSON.parse(new TextDecoder().decode(pt))}
+async function open(pw,remember){try{const deck=await dec(pw);if(remember)try{localStorage.setItem('team_pw',pw)}catch(_){}build(deck)}catch(_){try{localStorage.removeItem('team_pw')}catch(__){}document.getElementById('err').textContent='Passwort falsch oder Seite wird gerade aktualisiert.'}}
+if(PAYLOAD.archive)document.getElementById('lt').textContent='Team-Archiv';
+let PRIV=null;
+const unlock=(pw,rem)=>PAYLOAD.archive?openArchive(pw):open(pw,rem);
+const ERR=t=>{document.getElementById('err').textContent=t};
+async function openArchive(pw){try{const k=await (await fetch('key.json',{cache:'no-store'})).json();const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);const kk=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(k.s),iterations:k.i,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);const pk=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(k.v)},kk,b64(k.c));PRIV=await crypto.subtle.importKey('pkcs8',pk,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);const list=await (await fetch('list.json',{cache:'no-store'})).json();showList(list)}catch(_){ERR('Passwort falsch oder Archiv nicht lesbar.')}}
+function label(id){const m=id.match(/^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})$/);return m?m[3]+'.'+m[2]+'.'+m[1]+' · '+m[4]+':'+m[5]+' Uhr':id}
+function showList(list){document.getElementById('lock').style.display='none';let a=document.getElementById('arch');if(a)a.remove();a=E('div');a.id='arch';a.style.cssText='position:fixed;inset:0;overflow:auto;background:#0f1b2d;padding:48px;display:flex;flex-direction:column;align-items:center;gap:16px';a.append(E('h1',0,'Archiv'));a.firstChild.style.fontSize='44px';if(!list.length)a.append(E('p',0,'Noch keine Sitzungen archiviert.'));list.slice().sort().reverse().forEach(id=>{const b=E('button',0,label(id));b.style.cssText='font-size:28px;font-weight:600;padding:16px 40px;border-radius:14px;border:0;background:#1b2c47;color:#f3efe6;cursor:pointer;min-width:360px';b.onclick=e=>{e.stopPropagation();loadDeck(id)};a.append(b)});a.addEventListener('click',e=>e.stopPropagation());document.body.append(a)}
+async function loadDeck(id){try{const e=await (await fetch(id+'.json',{cache:'no-store'})).json();const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},PRIV,b64(e.k));const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.v)},key,b64(e.c));document.getElementById('arch').remove();build(JSON.parse(new TextDecoder().decode(pt)))}catch(_){alert('Diese Sitzung lässt sich nicht öffnen.')}}
+addEventListener('keydown',e=>{if(PAYLOAD.archive&&slides.length&&(e.key==='l'||e.key==='L'||e.key==='Escape')){slides.forEach(s=>s.remove());slides=[];document.getElementById('stage').style.display='none';fetch('list.json',{cache:'no-store'}).then(r=>r.json()).then(showList)}});
+document.getElementById('go').onclick=e=>{e.stopPropagation();unlock(document.getElementById('pw').value,true)};
+document.getElementById('pw').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')unlock(e.target.value,true)});
+document.getElementById('lock').addEventListener('click',e=>e.stopPropagation());
+if(PAYLOAD.plain)build(PAYLOAD.plain);
+else if(!PAYLOAD.archive){try{const p=localStorage.getItem('team_pw');if(p)open(p,false)}catch(_){}}
+</script>
+</body>
+</html>

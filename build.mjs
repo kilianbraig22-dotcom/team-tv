@@ -4,7 +4,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 
 const pw = process.env.TEAM_PW;
-if (!pw || pw.length < 8) { console.error('TEAM_PW fehlt oder ist kuerzer als 8 Zeichen'); process.exit(1); }
+if (!pw || pw.length < 6) { console.error('TEAM_PW fehlt oder ist kuerzer als 6 Zeichen'); process.exit(1); }
 const content = fs.readFileSync(process.argv[2] || '/tmp/content.json', 'utf8');
 const deck = JSON.parse(content);
 if (!Array.isArray(deck.slides) || !deck.slides.length) { console.error('content.json braucht "slides"'); process.exit(1); }
